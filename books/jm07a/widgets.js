@@ -1,6 +1,7 @@
 /**
  * Interactive graphics for JM07 (A) Areas and Volumes I: the diamond questions
- * Q2 (splitting), Q4 (filling) and Q6 (base and height). Each picture is drawn
+ * Q2 (splitting), Q4 (filling), Q6 (base and height), Q19 (overlap taken away),
+ * Q23 (folded sheet) and Q24 (three triangles). Each picture is drawn
  * to the printed lengths; the slider changes one length and the readout keeps
  * the answer's method.
  */
@@ -340,7 +341,333 @@ function q6(root) {
   draw(s.get());
 }
 
-const REGISTRY = { q2, q4, q6 };
+/* ---------------------------------------------------------------- Q19 trapezium + parallelogram − overlap */
+
+function q19(root) {
+  const svg = scene(680, 316);
+  const s = slider({ label: "Length CB = y", min: 3, max: 12, step: 0.5, value: 7, fmt: (v) => `${fmt(v)} cm` });
+  const r = roomyReadout();
+  root.append(
+    question("$ABCG$ is a trapezium and $BCDE$ a parallelogram; $BE$ and $CG$ meet at $F$. Polygon $ABCDEFG$ is 99 cm². (a) Express the three areas in terms of $y$. (b) Find $y$.", [
+      "Trapezium $ABCG$: parallel sides $GA = 2$ cm and $CB = y$ cm, height 8 cm.",
+      "Parallelogram $BCDE$: base $CB = y$ cm, height 12 cm.",
+      "$\\triangle BCF$ (height 6 cm) is inside both, so it is counted twice and taken away once.",
+    ]),
+    svg, s.el, r.el,
+    buttonRow([["Book value: y = 7", () => s.set(7)]]),
+  );
+  const k = 14;
+  const ox = 200;
+  const oy = 256;
+  const M = ([x, y]) => [ox + x * k, oy - y * k];
+
+  const draw = (y) => {
+    clear(svg);
+    const book = y === 7;
+    // F stays 6 cm up (the printed height of △BCF), so D and E slide with y.
+    const d = -0.5 * y - 3;
+    const fx = 0.75 * (y - 2);
+    const Cc = M([0, 0]);
+    const B = M([y, 0]);
+    const A = M([y, 8]);
+    const G = M([y - 2, 8]);
+    const D = M([d, 12]);
+    const E = M([d + y, 12]);
+    const F = M([fx, 6]);
+    const F0 = M([fx, 0]);
+    const trap = 0.5 * (2 + y) * 8;
+    const para = 12 * y;
+    const tri = 0.5 * y * 6;
+    const sum = trap + para - tri;
+
+    poly(svg, [A, B, Cc, G], { fill: C.blueSoft, stroke: "none" });
+    poly(svg, [B, Cc, D, E], { fill: C.amberSoft, stroke: "none" });
+    poly(svg, [B, Cc, F], { fill: C.redSoft, stroke: "none" });
+    poly(svg, [A, B, Cc, D, E, F, G], { fill: "none", stroke: C.line, "stroke-width": 2.2 });
+    line(svg, Cc, F, { stroke: C.grey, "stroke-width": 1.4, "stroke-dasharray": "5 4" });
+    line(svg, F, B, { stroke: C.grey, "stroke-width": 1.4, "stroke-dasharray": "5 4" });
+    line(svg, F, F0, { stroke: C.red, "stroke-width": 1.6, "stroke-dasharray": "5 4" });
+    square(svg, F0, [1, 0], [0, -1], 8);
+    square(svg, B, [-1, 0], [0, -1], 8);
+
+    letter(svg, A[0] + 7, A[1] + 5, "A", "start");
+    letter(svg, G[0] - 8, G[1] - 4, "G");
+    letter(svg, B[0] + 6, B[1] + 16, "B", "start");
+    letter(svg, Cc[0] - 6, Cc[1] + 16, "C", "end");
+    letter(svg, D[0], D[1] - 8, "D");
+    letter(svg, E[0], E[1] - 8, "E");
+    letter(svg, F[0] - 9, F[1] + 5, "F", "end");
+
+    const vdim = (x, y1, y2, text, color, anchor) => {
+      line(svg, [x, y1], [x, y2], { stroke: color, "stroke-width": 1.4 });
+      line(svg, [x - 5, y1], [x + 5, y1], { stroke: color, "stroke-width": 1.4 });
+      line(svg, [x - 5, y2], [x + 5, y2], { stroke: color, "stroke-width": 1.4 });
+      len(svg, anchor === "end" ? x - 7 : x + 7, (y1 + y2) / 2 + 5, text, anchor, color);
+    };
+    vdim(D[0] - 18, D[1], oy, "12 cm", C.line, "end");
+    vdim(B[0] + 18, oy, F[1], "6 cm", C.red, "start");
+    vdim(B[0] + 72, oy, A[1], "8 cm", C.line, "start");
+
+    const gy = G[1] - 9;
+    line(svg, [G[0], gy], [A[0], gy], { stroke: C.line, "stroke-width": 1.2 });
+    line(svg, [G[0], gy - 4], [G[0], gy + 4], { stroke: C.line, "stroke-width": 1.2 });
+    line(svg, [A[0], gy - 4], [A[0], gy + 4], { stroke: C.line, "stroke-width": 1.2 });
+    len(svg, (G[0] + A[0]) / 2, gy - 6, "2 cm");
+
+    const by = oy + 28;
+    line(svg, [Cc[0], by], [B[0], by], { stroke: book ? C.line : C.red, "stroke-width": 1.4 });
+    line(svg, [Cc[0], by - 5], [Cc[0], by + 5], { stroke: book ? C.line : C.red, "stroke-width": 1.4 });
+    line(svg, [B[0], by - 5], [B[0], by + 5], { stroke: book ? C.line : C.red, "stroke-width": 1.4 });
+    len(svg, (Cc[0] + B[0]) / 2, by + 19, `y = ${fmt(y)} cm`, "middle", book ? C.line : C.red);
+
+    panel(svg, 492, 46, [
+      ["Trapezium ABCG", C.blue, 15, true],
+      [`½(2 + ${fmt(y)}) × 8 = ${fmt(trap)} cm²`, C.line, 14, false, 32],
+      ["Parallelogram BCDE", "#b36b00", 15, true],
+      [`${fmt(y)} × 12 = ${fmt(para)} cm²`, C.line, 14, false, 32],
+      ["△BCF (inside both)", C.red, 15, true],
+      [`½ × ${fmt(y)} × 6 = ${fmt(tri)} cm²`, C.line, 14, false, 32],
+      ["Polygon ABCDEFG", C.green, 15, true],
+      [`${fmt(trap)} + ${fmt(para)} − ${fmt(tri)} = ${fmt(sum)} cm²`, book ? C.green : C.red, 14, true],
+    ]);
+
+    r.set(
+      `(8+4y)+12y-3y = ${fmt(trap)} + ${fmt(para)} - ${fmt(tri)} = ${fmt(sum)}\\text{ cm}^2`,
+      book,
+      book
+        ? "The book's answer: 8 + 13y = 99, so 13y = 91 and y = 7."
+        : `At y = ${fmt(y)} the polygon is 8 + 13y = ${fmt(sum)} cm², not 99 cm². Only y = 7 gives 99 cm².`,
+      { yes: "= 99 cm²", no: "≠ 99 cm²" },
+    );
+  };
+  s.on(draw);
+  draw(s.get());
+}
+
+/* ---------------------------------------------------------------- Q23 folded rectangle */
+
+function q23(root) {
+  const svg = scene(720, 350);
+  const s = slider({ label: "QR = x", min: 10, max: 50, step: 1, value: 28, fmt: (v) => `${v} cm` });
+  const r = roomyReadout();
+  root.append(
+    question("The rectangular sheet $PQSU$ (Fig. A) is folded along the dotted line to give trapezium $PQST$ (Fig. B), with $UR \\perp QS$. Find $QR$ and $RS$.", [
+      "Let $QR = x$ cm, so $RS = (100 - x)$ cm.",
+      "The fold does not change $\\triangle PUT$: legs $PU = 100$ cm and $UT = 108 - 33 = 75$ cm.",
+      "$PQRU$ + $URST$ + $\\triangle PUT$ make up trapezium $PQST$.",
+    ]),
+    svg, s.el, r.el,
+    buttonRow([["Book value: x = 28", () => s.set(28)]]),
+  );
+
+  // Fig. A, small, as printed.
+  const ka = 1.0;
+  const qa = [78, 234];
+  const A = ([x, y]) => [qa[0] + x * ka, qa[1] - y * ka];
+
+  const k = 2.2;
+  const ox = 255;
+  const oy = 290;
+  const M = ([x, y]) => [ox + x * k, oy - y * k];
+
+  const draw = (x) => {
+    clear(svg);
+    const book = x === 28;
+
+    const Pa = A([0, 108]);
+    const Ua = A([100, 108]);
+    const Qa = A([0, 0]);
+    const Sa = A([100, 0]);
+    const Ta = A([100, 33]);
+    poly(svg, [Pa, Ua, Ta], { fill: C.blueSoft, stroke: "none" });
+    poly(svg, [Pa, Ua, Sa, Qa], { fill: "none", stroke: C.line, "stroke-width": 2 });
+    line(svg, Pa, Ta, { stroke: C.line, "stroke-width": 1.4, "stroke-dasharray": "4 4" });
+    letter(svg, Pa[0] - 6, Pa[1] - 4, "P", "end");
+    letter(svg, Ua[0] + 6, Ua[1] - 4, "U", "start");
+    letter(svg, Qa[0] - 6, Qa[1] + 14, "Q", "end");
+    letter(svg, Sa[0] + 6, Sa[1] + 14, "S", "start");
+    len(svg, (Pa[0] + Ua[0]) / 2, Pa[1] - 8, "100 cm");
+    len(svg, Qa[0] - 8, (Pa[1] + Qa[1]) / 2 + 5, "108 cm", "end");
+    T(svg, (Qa[0] + Sa[0]) / 2, Qa[1] + 40, "Fig. A", { "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: C.line });
+
+    // Fig. B, to scale.
+    const P = M([0, 108]);
+    const Q = M([0, 0]);
+    const S = M([100, 0]);
+    const Tt = M([100, 33]);
+    const U = M([x, 12]);
+    const R = M([x, 0]);
+    const U0 = M([100, 108]);
+    const pu = Math.hypot(x, 96);
+    const ut = Math.hypot(100 - x, 21);
+    const pqru = 60 * x;
+    const urst = 2250 - 22.5 * x;
+    const sum = 3750 + pqru + urst;
+
+    line(svg, P, U0, { stroke: C.grey, "stroke-width": 1.2, "stroke-dasharray": "4 5" });
+    line(svg, U0, Tt, { stroke: C.grey, "stroke-width": 1.2, "stroke-dasharray": "4 5" });
+    T(svg, U0[0] - 4, U0[1] - 8, "U before the fold", { "text-anchor": "end", "font-size": 12, fill: C.grey });
+    T(svg, U0[0] - 4, U0[1] + 34, "Fig. B", { "text-anchor": "end", "font-size": 15, "font-weight": 700, fill: C.line });
+
+    poly(svg, [P, Q, R, U], { fill: C.greenSoft, stroke: "none" });
+    poly(svg, [U, R, S, Tt], { fill: C.amberSoft, stroke: "none" });
+    poly(svg, [P, U, Tt], { fill: C.blueSoft, stroke: "none" });
+    poly(svg, [P, Q, S, Tt], { fill: "none", stroke: C.line, "stroke-width": 2.2 });
+    line(svg, P, U, { stroke: C.line, "stroke-width": 2 });
+    line(svg, U, Tt, { stroke: C.line, "stroke-width": 2 });
+    line(svg, U, R, { stroke: C.line, "stroke-width": 1.6 });
+    square(svg, Q, [1, 0], [0, -1], 9);
+    square(svg, S, [-1, 0], [0, -1], 9);
+    square(svg, R, [-1, 0], [0, -1], 8);
+    if (book) square(svg, U, unit(U, P), unit(U, Tt), 9);
+
+    letter(svg, P[0] - 6, P[1] + 4, "P", "end");
+    letter(svg, Q[0] - 6, Q[1] + 16, "Q", "end");
+    letter(svg, R[0], R[1] + 18, "R");
+    letter(svg, S[0] + 6, S[1] + 16, "S", "start");
+    letter(svg, Tt[0] + 7, Tt[1] - 2, "T", "start");
+    letter(svg, U[0] - 6, U[1] + 12, "U", "end");
+    len(svg, U[0] + 5, (U[1] + oy) / 2 + 5, "12 cm", "start");
+    len(svg, S[0] + 8, (Tt[1] + oy) / 2 + 5, "33 cm", "start");
+    len(svg, Q[0] - 8, (P[1] + Q[1]) / 2 + 5, "108 cm", "end");
+
+    const dy = oy + 30;
+    const dim = (x1, x2, text, color) => {
+      line(svg, [x1, dy], [x2, dy], { stroke: color, "stroke-width": 1.4 });
+      line(svg, [x1, dy - 5], [x1, dy + 5], { stroke: color, "stroke-width": 1.4 });
+      line(svg, [x2, dy - 5], [x2, dy + 5], { stroke: color, "stroke-width": 1.4 });
+      len(svg, (x1 + x2) / 2, dy + 18, text, "middle", color);
+    };
+    dim(Q[0], R[0], `${x} cm`, book ? C.green : C.red);
+    dim(R[0], S[0], `${100 - x} cm`, book ? C.green : C.red);
+
+    panel(svg, 548, 36, [
+      ["△PUT (folded)", C.blue, 15, true],
+      ["½ × 75 × 100 = 3750", C.line, 14, false, 27],
+      ["Trapezium PQRU", C.green, 15, true],
+      [`60x = ${fmt(pqru)}`, C.line, 14, false, 27],
+      ["Trapezium URST", "#b36b00", 15, true],
+      [`2250 − 22.5x = ${fmt(urst)}`, C.line, 14, false, 27],
+      ["Sum of the three", C.ink, 15, true],
+      [`${fmt(sum)} cm²`, book ? C.green : C.red, 15, true, 27],
+      ["PQST", C.ink, 15, true],
+      ["½(108 + 33) × 100 = 7050", C.line, 13, false, 27],
+      [`PU = ${fmt(pu, 1)} cm`, book ? C.green : C.red, 13, true, 20],
+      [`UT = ${fmt(ut, 1)} cm`, book ? C.green : C.red, 13, true],
+    ]);
+
+    r.set(
+      `x = ${x}:\\ 3750 + 60x + (2250 - 22.5x) = ${fmt(sum)}`,
+      book,
+      book
+        ? "The book's answer: 6000 + 37.5x = 7050, so x = 28. QR = 28 cm and RS = 100 − 28 = 72 cm. Only here is PU = 100 cm and UT = 75 cm, as the fold needs."
+        : `QR = ${x} cm, RS = ${100 - x} cm: the pieces add to ${fmt(sum)} cm², not 7050 cm², and PU would be ${fmt(pu, 1)} cm instead of 100 cm.`,
+      { yes: "= 7050 cm²", no: "≠ 7050 cm²" },
+    );
+  };
+  s.on(draw);
+  draw(s.get());
+}
+
+/* ---------------------------------------------------------------- Q24 three overlapping triangles */
+
+function q24(root) {
+  const svg = scene(680, 340);
+  const BOOK = 32;
+  const s = slider({ label: "Each small △ (book: 32 cm²)", min: 28, max: 40, step: 1, value: BOOK, fmt: (v) => `${v} cm²` });
+  const r = roomyReadout();
+  root.append(
+    question("$\\triangle PQR$, $\\triangle LMN$ and $\\triangle UVW$ are identical equilateral triangles of 32 cm² each. $\\triangle PMW$ is 50 cm² and $\\triangle ABC$ is 8 cm². Find the total area of the shaded regions.", [
+      "Each shaded piece $x$ is in one small triangle; each white piece $y$ is in two; $\\triangle ABC$ is in all three.",
+      "$\\triangle PMW$: $3x + 3y + 8 = 50$. $\\triangle PQR$: $x + 2y + 8 = 32$.",
+      "Short way: $2(\\triangle PMW) - 3(32) + \\triangle ABC$ counts the shaded pieces once and everything else zero times.",
+    ]),
+    svg, s.el, r.el,
+    buttonRow([["Book figure: 32 cm² each", () => s.set(BOOK)]]),
+  );
+  const side = 320;
+  const Mv = [48, 306];
+  const Wv = [Mv[0] + side, Mv[1]];
+  const Pv = [Mv[0] + side / 2, Mv[1] - (side * Math.sqrt(3)) / 2];
+  /** Point with weights p, m, w on P, M, W (p + m + w = 1). */
+  const at = (p, m, w) => [p * Pv[0] + m * Mv[0] + w * Wv[0], p * Pv[1] + m * Mv[1] + w * Wv[1]];
+  const mid = (list) => [list.reduce((a, q) => a + q[0], 0) / list.length, list.reduce((a, q) => a + q[1], 0) / list.length];
+
+  const draw = (area) => {
+    clear(svg);
+    const book = area === BOOK;
+    const t = Math.sqrt(area / 50);
+    const e = 1 - t;
+    const abc = 50 * (3 * t - 2) ** 2;
+    const x = 100 * e * e;
+    const y = (area - x - abc) / 2;
+    const shaded = 2 * 50 - 3 * area + abc;
+
+    const L = at(t, e, 0);
+    const Q = at(e, t, 0);
+    const U = at(t, 0, e);
+    const R = at(e, 0, t);
+    const V = at(0, t, e);
+    const N = at(0, e, t);
+    const A = at(1 - 2 * e, e, e);
+    const B = at(e, 1 - 2 * e, e);
+    const Cc = at(e, e, 1 - 2 * e);
+
+    for (const piece of [[Pv, L, A, U], [Mv, Q, B, V], [Wv, R, Cc, N]]) {
+      poly(svg, piece, { fill: C.pinkSoft, stroke: "none" });
+    }
+    poly(svg, [Pv, Mv, Wv], { fill: "none", stroke: C.line, "stroke-width": 2.2 });
+    line(svg, Q, R, { "stroke-width": 1.8 });
+    line(svg, L, N, { "stroke-width": 1.8 });
+    line(svg, U, V, { "stroke-width": 1.8 });
+
+    const tag = (p, s2, color, size = 18) =>
+      T(svg, p[0], p[1] + size * 0.35, s2, { "text-anchor": "middle", "font-size": size, "font-weight": 700, "font-style": "italic", "font-family": "serif", fill: color });
+    for (const piece of [[Pv, L, A, U], [Mv, Q, B, V], [Wv, R, Cc, N]]) tag(mid(piece), "x", C.pink);
+    for (const piece of [[L, A, B, Q], [U, A, Cc, R], [V, B, Cc, N]]) tag(mid(piece), "y", C.green);
+    T(svg, mid([A, B, Cc])[0], mid([A, B, Cc])[1] + 9, fmt(abc, 1), { "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: C.blue });
+
+    letter(svg, Pv[0], Pv[1] - 9, "P");
+    letter(svg, Mv[0] - 9, Mv[1] + 6, "M", "end");
+    letter(svg, Wv[0] + 9, Wv[1] + 6, "W", "start");
+    letter(svg, L[0] - 11, L[1] + 2, "L", "end");
+    letter(svg, Q[0] - 11, Q[1] + 2, "Q", "end");
+    letter(svg, U[0] + 11, U[1] + 2, "U", "start");
+    letter(svg, R[0] + 11, R[1] + 2, "R", "start");
+    letter(svg, V[0], V[1] + 20, "V");
+    letter(svg, N[0], N[1] + 20, "N");
+    letter(svg, A[0], A[1] + 22, "A");
+    letter(svg, B[0] + 16, B[1] - 4, "B");
+    letter(svg, Cc[0] - 16, Cc[1] - 4, "C");
+
+    panel(svg, 410, 40, [
+      ["△PMW = 50 cm²", C.ink, 15, true],
+      [`each small △ = ${area} cm²`, C.ink, 15, true],
+      [`△ABC = ${fmt(abc, 1)} cm²`, C.blue, 15, true, 34],
+      ["Short way", C.green, 15, true],
+      [`2(50) − 3(${area}) + ${fmt(abc, 1)}`, C.line, 14],
+      [`= ${fmt(shaded, 1)} cm²`, C.green, 16, true, 34],
+      ["Teacher's letters", C.ink, 15, true],
+      [`3x + 3y + ${fmt(abc, 1)} = 50`, C.line, 14],
+      [`x + 2y + ${fmt(abc, 1)} = ${area}`, C.line, 14],
+      [`x = ${fmt(x, 1)}, y = ${fmt(y, 1)}`, C.line, 14],
+      [`shaded = 3x = ${fmt(3 * x, 1)} cm²`, C.pink, 14, true],
+    ]);
+
+    r.set(
+      `\\text{Shaded} = 2(50) - 3(${area}) + ${fmt(abc, 1)} = ${fmt(shaded, 1)}\\text{ cm}^2`,
+      book ? true : null,
+      book
+        ? "The book's figure: 3x + 3y + 8 = 50 and x + 2y + 8 = 32 give 3x = 12, so the shaded area is 12 cm²."
+        : `With ${area} cm² triangles △ABC becomes ${fmt(abc, 1)} cm², and the same short way gives ${fmt(shaded, 1)} cm². Press the book button for 12 cm².`,
+      { yes: "book's answer" },
+    );
+  };
+  s.on(draw);
+  draw(s.get());
+}
+
+const REGISTRY = { q2, q4, q6, q19, q23, q24 };
 
 export function hasGraphic(id) {
   return Boolean(REGISTRY[id]);

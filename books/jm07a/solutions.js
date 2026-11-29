@@ -456,18 +456,18 @@ const UNDER = {
   q2: [8, 96],
   q3: [8, 492],
   q4: [8, 96],
-  q5: [8, 500],
-  q6: [542, 668],
+  q5: [8, 514],
+  q6: [8, 674],
   q7: [8, 86],
-  q8: [8, 210],
+  q8: [8, 224],
   q9: [8, 350],
-  q10: [8, 494],
+  q10: [8, 508],
   q11: [542, 608],
   q12: [8, 86],
   q13: [8, 266],
   q14: [8, 548],
   q15: [8, 112],
-  q16: [8, 266],
+  q16: [8, 278],
   q17: [8, 440],
   q18: [8, 636],
   q19: [8, 98],
@@ -477,13 +477,14 @@ const UNDER = {
   q23: [8, 122],
   q24: [8, 446],
 };
-const SHORT = new Set(["q5", "q8", "q10", "q12", "q16"]);
+const GRAPHIC = new Set(["q2", "q4", "q6", "q19", "q23", "q24"]);
 const PACK = new Set(["q2", "q4", "q7", "q9", "q11", "q12", "q13", "q14", "q15", "q17", "q18", "q19", "q23", "q24"]);
 const SCALE = { q9: 0.94, q10: 0.9, q12: 0.84 };
 
 for (const s of SOLUTIONS) {
   s.ctlAt = UNDER[s.id];
-  s.ctlRows = SHORT.has(s.id) ? 2 : 4;
+  // One column. A graphic button is the fifth button, still under the play button.
+  s.ctlRows = GRAPHIC.has(s.id) ? 5 : 4;
   if (PACK.has(s.id)) s.pack = true;
   if (SCALE[s.id]) s.scale = SCALE[s.id];
 }

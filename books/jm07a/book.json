@@ -76,5 +76,10 @@
       "q23": { "region": [48, 158, 350, 412] },
       "q24": { "region": [90, 508, 385, 800] }
     }
-  }
+  },
+  "guides": [
+    { "q": "q19", "scene": "jm07a_guides:Q19", "src": "media/guide-q19.mp4", "poster": "media/guide-q19.jpg" },
+    { "q": "q23", "scene": "jm07a_guides:Q23", "src": "media/guide-q23.mp4", "poster": "media/guide-q23.jpg" },
+    { "q": "q24", "scene": "jm07a_guides:Q24", "src": "media/guide-q24.mp4", "poster": "media/guide-q24.jpg" }
+  ]
 }
